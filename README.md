@@ -38,6 +38,36 @@ npm install
 
 El servidor ya está registrado en `~/.claude/settings.json`. Se activa automáticamente al iniciar Claude Code.
 
+## Inputs soportados
+
+El MCP acepta documentos de HU en cualquiera de estas formas:
+
+### Archivos
+
+| Formato | Extensión | Cómo entregarlo |
+|---|---|---|
+| Word | `.docx` | Ruta absoluta al archivo |
+| PDF | `.pdf` | Ruta absoluta al archivo |
+| Markdown | `.md` | Ruta absoluta al archivo |
+| Texto plano | `.txt` | Ruta absoluta al archivo |
+
+**Ejemplo en Claude Code:**
+> "Genera la spec desde este archivo: /Users/openclaw/Desktop/HU-023-pedidos.docx"
+
+### Texto directo
+
+Pega el contenido del documento directamente en el chat. Funciona con texto copiado desde:
+- Notion
+- Google Docs
+- Confluence
+- Correo electrónico
+- Cualquier fuente de texto
+
+**Ejemplo en Claude Code:**
+> "Convierte esta HU en spec: [pegar texto aquí]"
+
+---
+
 ## Herramientas disponibles
 
 ### `generate_spec`
@@ -142,13 +172,18 @@ Para apuntar a otro workspace, cambia `SPECS_DIR` en ese archivo.
 
 ```
 1. Product Owner entrega documento de HUs
+   (.docx / .pdf / texto en Notion / correo / etc.)
          ↓
-2. Pegar el texto en Claude Code:
-   "Genera la spec para estas HUs: [texto]"
+2. En Claude Code, según el formato:
+
+   Archivo:      "Genera la spec desde: /Desktop/HU-023.docx"
+   Texto directo: "Convierte esta HU en spec: [pegar texto]"
          ↓
-3. El MCP llama a Claude API y estructura el contenido
+3. El MCP extrae el texto del documento (si es archivo)
+   y llama a Claude API para estructurar el contenido
          ↓
-4. Se crea workspace/specs/NNN-feature/spec.md
+4. Se crea: workspace/specs/NNN-feature/HU-023-SPEC.md
+           workspace/specs/NNN-feature/tasks/tasks.md
          ↓
 5. Revisar, ajustar y aprobar en equipo
          ↓
