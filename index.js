@@ -13,6 +13,11 @@ import {
 import Anthropic from "@anthropic-ai/sdk";
 import fs from "fs";
 import path from "path";
+import { createRequire } from "module";
+import mammoth from "mammoth";
+
+const require = createRequire(import.meta.url);
+const pdfParse = require("pdf-parse");
 
 // ── Config ────────────────────────────────────────────────────────────────────
 const WORKSPACE_SPECS_DIR = process.env.SPECS_DIR ||
@@ -122,6 +127,23 @@ function extractHUName(text) {
   return null;
 }
 
+async function extractTextFromFile(filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === ".docx") {
+    const result = await mammoth.extractRawText({ path: filePath });
+    return result.value;
+  }
+  if (ext === ".pdf") {
+    const buffer = fs.readFileSync(filePath);
+    const result = await pdfParse(buffer);
+    return result.text;
+  }
+  if (ext === ".md" || ext === ".txt") {
+    return fs.readFileSync(filePath, "utf-8");
+  }
+  throw new Error(`Formato no soportado: ${ext}. Usa .docx, .pdf, .md o .txt`);
+}
+
 async function callClaude(userStoryText) {
   const client = getAnthropic();
   const message = await client.messages.create({
@@ -192,9 +214,14 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       inputSchema: {
         type: "object",
         properties: {
+          file_path: {
+            type: "string",
+            description:
+              "Absolute path to a .docx, .pdf, .md or .txt file containing the User Story. Use this OR user_story_text, not both.",
+          },
           user_story_text: {
             type: "string",
-            description: "Full text content of the User Story document",
+            description: "Plain text content of the User Story document. Use this OR file_path.",
           },
           hu_name: {
             type: "string",
@@ -258,16 +285,37 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     // ── generate_spec ─────────────────────────────────────────────────────────
     if (name === "generate_spec") {
-      const { user_story_text, hu_name, feature_slug, spec_number } = args;
+      const { file_path, user_story_text, hu_name, feature_slug, spec_number } = args;
+
+      if (!file_path && !user_story_text) {
+        return {
+          content: [{ type: "text", text: "Error: debes proporcionar file_path o user_story_text" }],
+          isError: true,
+        };
+      }
+
+      // Extract text from file or use provided text
+      let sourceText;
+      if (file_path) {
+        if (!fs.existsSync(file_path)) {
+          return {
+            content: [{ type: "text", text: `Archivo no encontrado: ${file_path}` }],
+            isError: true,
+          };
+        }
+        sourceText = await extractTextFromFile(file_path);
+      } else {
+        sourceText = user_story_text;
+      }
 
       // Determine spec number
       const number = spec_number || getNextSpecNumber();
 
       // Generate spec content via Claude
-      const specContent = await callClaude(user_story_text);
+      const specContent = await callClaude(sourceText);
 
       // Determine HU name for the file: explicit > extracted from text > extracted from generated content
-      let huSlug = hu_name ? slugify(hu_name) : extractHUName(user_story_text);
+      let huSlug = hu_name ? slugify(hu_name) : extractHUName(sourceText);
       if (!huSlug) {
         const titleMatch = specContent.match(/^#\s+(.+)/m);
         huSlug = titleMatch

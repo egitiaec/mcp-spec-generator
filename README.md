@@ -42,21 +42,35 @@ El servidor ya está registrado en `~/.claude/settings.json`. Se activa automát
 
 ### `generate_spec`
 
-Convierte un documento de Historia de Usuario en un `spec.md` y lo guarda en `workspace/specs/`.
+Convierte un documento de Historia de Usuario en un `{HU-name}-SPEC.md` y lo guarda en `workspace/specs/`.
 
 | Parámetro | Requerido | Descripción |
 |---|---|---|
-| `user_story_text` | Sí | Texto completo del documento de HU |
-| `hu_name` | No | Nombre de la HU para el archivo (ej. `HU-016-whatsapp`). Si se omite, se extrae automáticamente del texto |
+| `file_path` | Uno de los dos | Ruta absoluta a un archivo `.docx`, `.pdf`, `.md` o `.txt` |
+| `user_story_text` | Uno de los dos | Texto plano del documento de HU |
+| `hu_name` | No | Nombre de la HU para el archivo (ej. `HU-016-whatsapp`). Si se omite, se extrae automáticamente |
 | `feature_slug` | No | Slug del nombre de la carpeta (ej. `pagos-online`). Si se omite, se usa el mismo que `hu_name` |
 | `spec_number` | No | Número de 3 dígitos (ej. `007`). Si se omite, usa el siguiente disponible |
 
-**Prioridad para el nombre del archivo:**
+> Usa `file_path` o `user_story_text`, no ambos.
+
+**Formatos de archivo soportados:**
+
+| Formato | Extensión |
+|---|---|
+| Word | `.docx` |
+| PDF | `.pdf` |
+| Markdown | `.md` |
+| Texto plano | `.txt` |
+
+**Prioridad para el nombre del archivo de salida:**
 1. Valor explícito de `hu_name`
 2. Identificador extraído del texto (`HU-XXX`, `US-XXX`)
-3. Título del documento generado
+3. Título del documento generado por Claude como fallback
 
-**Ejemplo de uso en Claude Code:**
+**Ejemplos de uso en Claude Code:**
+
+> "Genera la spec desde este archivo: /Desktop/HU-023-pedidos.docx"
 
 > "Convierte esta Historia de Usuario en una spec: [pegar texto]"
 
